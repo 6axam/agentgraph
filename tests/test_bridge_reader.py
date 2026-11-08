@@ -42,6 +42,15 @@ class BridgeReaderTests(unittest.TestCase):
     def test_missing_database_reports_unavailable(self):
         self.assertEqual(BridgeReader(self.repo, self.repo / "missing.db").health()["record_source"], "unavailable")
 
+    def test_safe_error_code_is_shown_but_appended_data_is_not(self):
+        safe = "AUTH_FAILED (credential); details withheld"
+        with sqlite3.connect(self.db) as connection:
+            connection.execute("UPDATE tasks SET error=? WHERE id='task-1'", (safe,))
+            connection.execute("UPDATE tasks SET error=? WHERE id='task-2'", (safe + ' SECRET',))
+        records = {item['task_id']: item for item in BridgeReader(self.repo, self.db).snapshot()}
+        self.assertEqual(records['task-1']['error'], safe)
+        self.assertNotIn('SECRET', records['task-2']['error'])
+
     def test_bridge_database_changes_notify_sse_without_dispatch(self):
         backend._bridge_readers[self.repo] = BridgeReader(self.repo, self.db)
         self.addCleanup(backend._bridge_readers.pop, self.repo, None)

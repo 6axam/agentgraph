@@ -79,8 +79,13 @@ class BridgeReader:
                         record["stale_reason"] = "no recent Bridge update; execution state is unconfirmed"
                     if error:
                         safe = str(error)
-                        known = ("Executor failed (", "Task exceeded its timeout", "Cancelled by user", "Bridge restarted;")
-                        record["error"] = safe[:300] if safe.startswith(known) else "Bridge reported an error; details withheld"
+                        known = ("Executor failed (", "Task exceeded its timeout", "Cancelled by user", "Bridge restarted;",
+                                 "AUTH_FAILED (credential); details withheld", "SANDBOX_SETUP_FAILED (binary_discovery); details withheld",
+                                 "BROKER_START_FAILED (broker_start); details withheld", "TOOL_EXECUTION_FAILED (sandbox_or_opencode); details withheld",
+                                 "PROVIDER_TIMEOUT (model_catalog); details withheld", "MODEL_UNAVAILABLE (model_catalog); details withheld",
+                                 "MODEL_UNAVAILABLE (model_verification); details withheld", "WORKSPACE_PREPARE_FAILED (workspace_prepare); details withheld",
+                                 "INTERNAL_ERROR (unknown); details withheld")
+                        record["error"] = safe[:300] if safe.startswith(known[:4]) or safe in known[4:] else "Bridge reported an error; details withheld"
                     if result:
                         try:
                             parsed = json.loads(result)
