@@ -1,0 +1,156 @@
+{
+  "method": "localhost HTTP; 20 warm requests per sample; synthetic JSONL events; measured server process",
+  "elapsed_seconds": 9.48,
+  "history": [
+    {
+      "limit": 20,
+      "cold_ms": 66.17,
+      "warm_ms_p50": 19.75,
+      "warm_ms_p95": 22.25,
+      "response_bytes": 10089,
+      "warm_samples": 20
+    },
+    {
+      "limit": 200,
+      "cold_ms": 45.15,
+      "warm_ms_p50": 22.52,
+      "warm_ms_p95": 24.64,
+      "response_bytes": 91630,
+      "warm_samples": 20
+    },
+    {
+      "limit": 1000,
+      "cold_ms": 81.5,
+      "warm_ms_p50": 27.39,
+      "warm_ms_p95": 30.78,
+      "response_bytes": 454031,
+      "warm_samples": 20
+    },
+    {
+      "limit": 2000,
+      "cold_ms": 97.5,
+      "warm_ms_p50": 33.5,
+      "warm_ms_p95": 42.68,
+      "response_bytes": 905835,
+      "warm_samples": 20
+    }
+  ],
+  "loads": [
+    {
+      "clients": 1,
+      "events_per_second_target": 0,
+      "sent": 0,
+      "actual_events_per_second": 0,
+      "received_per_client": [
+        0
+      ],
+      "duplicates_per_client": [
+        0
+      ],
+      "graph_http_ms_p50": 33.57,
+      "graph_http_ms_p95": 40.41
+    },
+    {
+      "clients": 1,
+      "events_per_second_target": 10,
+      "sent": 10,
+      "actual_events_per_second": 10.0,
+      "received_per_client": [
+        10
+      ],
+      "duplicates_per_client": [
+        0
+      ],
+      "graph_http_ms_p50": 35.7,
+      "graph_http_ms_p95": 45.84
+    },
+    {
+      "clients": 1,
+      "events_per_second_target": 100,
+      "sent": 100,
+      "actual_events_per_second": 97.9,
+      "received_per_client": [
+        100
+      ],
+      "duplicates_per_client": [
+        0
+      ],
+      "graph_http_ms_p50": 35.65,
+      "graph_http_ms_p95": 41.18
+    },
+    {
+      "clients": 5,
+      "events_per_second_target": 0,
+      "sent": 0,
+      "actual_events_per_second": 0,
+      "received_per_client": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "duplicates_per_client": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "graph_http_ms_p50": 42.87,
+      "graph_http_ms_p95": 46.77
+    },
+    {
+      "clients": 5,
+      "events_per_second_target": 10,
+      "sent": 10,
+      "actual_events_per_second": 10.0,
+      "received_per_client": [
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "duplicates_per_client": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "graph_http_ms_p50": 40.63,
+      "graph_http_ms_p95": 46.58
+    },
+    {
+      "clients": 5,
+      "events_per_second_target": 100,
+      "sent": 100,
+      "actual_events_per_second": 97.9,
+      "received_per_client": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "duplicates_per_client": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "graph_http_ms_p50": 37.47,
+      "graph_http_ms_p95": 43.61
+    }
+  ],
+  "server_before": {
+    "rss_kib": 27136,
+    "cpu_seconds": 0.17
+  },
+  "server_after": {
+    "rss_kib": 40408,
+    "cpu_seconds": 4.27
+  }
+}
