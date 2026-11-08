@@ -51,6 +51,17 @@ class BridgeReaderTests(unittest.TestCase):
         self.assertEqual(records['task-1']['error'], safe)
         self.assertNotIn('SECRET', records['task-2']['error'])
 
+    def test_factory_commit_requires_matching_review_digest(self):
+        sha, digest = 'a' * 40, 'b' * 64
+        good = {'review_digest': digest, 'factory_commit': {'commit_sha': sha, 'review_digest': digest}}
+        bad = {'review_digest': digest, 'factory_commit': {'commit_sha': sha, 'review_digest': 'c' * 64}}
+        with sqlite3.connect(self.db) as connection:
+            connection.execute("UPDATE tasks SET result=? WHERE id='task-1'", (json.dumps(good),))
+            connection.execute("UPDATE tasks SET result=? WHERE id='task-2'", (json.dumps(bad),))
+        records = {item['task_id']: item for item in BridgeReader(self.repo, self.db).snapshot()}
+        self.assertEqual(records['task-1']['commits'], [sha])
+        self.assertEqual(records['task-2']['commits'], [])
+
     def test_bridge_database_changes_notify_sse_without_dispatch(self):
         backend._bridge_readers[self.repo] = BridgeReader(self.repo, self.db)
         self.addCleanup(backend._bridge_readers.pop, self.repo, None)

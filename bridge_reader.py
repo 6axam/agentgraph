@@ -90,6 +90,14 @@ class BridgeReader:
                         try:
                             parsed = json.loads(result)
                             changes = parsed.get("changes", {}) if isinstance(parsed, dict) else {}
+                            factory_commit = parsed.get("factory_commit") if isinstance(parsed, dict) else None
+                            if isinstance(factory_commit, dict):
+                                sha = factory_commit.get("commit_sha")
+                                digest = factory_commit.get("review_digest")
+                                if (isinstance(sha, str) and len(sha) in (40, 64)
+                                        and all(c in "0123456789abcdef" for c in sha)
+                                        and isinstance(digest, str) and digest == parsed.get("review_digest")):
+                                    record["commits"].append(sha)
                             files = changes.get("files", []) if isinstance(changes, dict) else []
                             for item in files if isinstance(files, list) else []:
                                 name = item.get("path") if isinstance(item, dict) else None
