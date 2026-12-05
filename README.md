@@ -1,5 +1,15 @@
 # AgentGraph
 
+[![Checks](https://github.com/6axam/agentgraph/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/6axam/agentgraph/actions/workflows/ci.yml)
+
+This default branch preserves the stable read-only Git viewer. The offline
+orchestration platform is under review on
+[`codex/orchestration-platform`](https://github.com/6axam/agentgraph/tree/codex/orchestration-platform).
+It is not merged into main automatically.
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
+[Issues](https://github.com/6axam/agentgraph/issues)
+
 AgentGraph is a local, read-only view of a Git history and reported agent tasks.
 It uses Python's standard library, Git and browser-native JavaScript. No model
 or network service is required to inspect a repository.

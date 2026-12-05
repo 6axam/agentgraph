@@ -1,0 +1,2 @@
+{"schema_version":1,"event_id":"simulation-start","task_id":"task_demo_example","agent_id":"simulation-engineer","model":"mock-engineer","status":"running","timestamp":"2026-01-01T12:00:00Z","demo":true,"simulation":true,"files":["example.py"]}
+{"schema_version":1,"event_id":"simulation-finish","task_id":"task_demo_example","agent_id":"simulation-engineer","model":"mock-engineer","status":"completed","timestamp":"2026-01-01T12:00:01Z","demo":true,"simulation":true,"files":["example.py"],"outcome":"SIMULATION: no model or shell was executed"}

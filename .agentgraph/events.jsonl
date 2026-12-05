@@ -1,2 +1,0 @@
-{"task_id": "task_demo_01", "agent_id": "opencode-backend", "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "status": "running", "started_at": "2026-11-08T14:27:19.087030", "files": ["backend.py"]}
-{"task_id": "task_demo_02", "agent_id": "opencode-frontend", "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "status": "completed", "started_at": "2026-11-08T14:27:19.087041", "finished_at": "2026-11-08T14:27:19.087044", "files": ["frontend/app.js"], "commits": ["2b61f6d"], "tests": "browser E2E passed"}

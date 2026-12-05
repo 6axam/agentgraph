@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security reporting policy
+    url: https://github.com/6axam/agentgraph/blob/main/SECURITY.md
+    about: Read the private reporting guidance before sharing sensitive details.
