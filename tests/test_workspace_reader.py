@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 import sqlite3
 import subprocess
 import tempfile
@@ -61,7 +62,7 @@ class WorkspaceReaderTests(unittest.TestCase):
 
     def test_bridge_reports_live_workspace_without_exposing_a_project_commit(self):
         database = self.root / "tasks.sqlite3"
-        with sqlite3.connect(database) as connection:
+        with closing(sqlite3.connect(database)) as connection, connection:
             connection.execute("CREATE TABLE tasks (id TEXT, project TEXT, model TEXT, status TEXT, created REAL, updated REAL, result TEXT, error TEXT, attempts INTEGER, parent_task TEXT)")
             connection.execute("INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?,?)", (self.task_id, str(self.root), "model", "running", time.time(), time.time(), None, None, 1, None))
         (self.workspace / "file.txt").write_text("base\nlive change\n")

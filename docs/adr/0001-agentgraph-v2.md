@@ -1,6 +1,8 @@
 # ADR 0001: AgentGraph v2 architecture
 
-Status: accepted for incremental implementation, subject to performance tests.
+Status: historical read-only baseline. The executor/advisor boundary is
+superseded by [ADR 0002](0002-orchestration-platform.md); Git graph semantics
+and legacy API compatibility remain in force.
 
 ## Context and decision
 
