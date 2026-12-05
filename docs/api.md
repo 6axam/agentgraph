@@ -1,6 +1,8 @@
 # API and event contract
 
-All endpoints are read-only and served on loopback. Host headers must name
+This document describes the preserved **read-only legacy endpoints**.
+The orchestration management contract is [v1](control-api.md). Both are served
+on loopback. Host headers must name
 `127.0.0.1` or `localhost`; unsupported hosts and network binding are rejected.
 
 - `GET /health`: server status and separate JSONL/Bridge source diagnostics.
@@ -59,4 +61,5 @@ names is exposed. Up to five recent isolated workspaces are inspected read-only;
 workspace links represent snapshots, not Git parent edges. Task names are not fabricated if the Bridge does not provide
 them. Git working-tree changes are polled and are not push notifications.
 Diff is text decoded with replacement for non-UTF-8 bytes; it is not a binary
-patch export. The built-in server deliberately has no remote authentication.
+patch export. Remote access remains disabled; the local v1 management API uses
+a bearer token and same-origin checks.

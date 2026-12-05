@@ -1,9 +1,8 @@
 # AgentGraph v2 working packages
 
-The active model is `gpt-6.1-terra`; the usable context and remaining token
-budget are not exposed to this repository, so numerical token estimates would
-be guesses. Each large package is split into smaller independently testable
-changes. No outside model writes or tests project code.
+Historical read-only implementation checklist. Current orchestration architecture,
+acceptance results and integration work are tracked in [HANDOFF.md](../HANDOFF.md).
+Repository documents do not identify the model active in any future chat.
 
 | Package | Scope and dependencies | Size/risk | Completion and checkpoint |
 | --- | --- | --- | --- |

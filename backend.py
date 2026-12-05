@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""AgentGraph's local, read-only HTTP server."""
+"""Local HTTP transport for Git observability and offline orchestration."""
 
 import argparse
 import hashlib
 import json
+import secrets
+import signal
 import threading
 import time
 from datetime import datetime
@@ -14,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from bridge_reader import BridgeReader
 from events_reader import EventReader
 from git_reader import GitError, GitReader
+from orchestration.http_api import handle as handle_control_api
 
 
 FRONTEND = Path(__file__).resolve().parent / "frontend"
@@ -73,6 +76,12 @@ def task_summary(repo):
             task["workspace"] = record["workspace"]
         if record.get("base_sha"):
             task["base_sha"] = record["base_sha"]
+        for name in ("tests", "verification"):
+            if name in record:
+                task[name] = record[name]
+        for sha in record.get("commits", []):
+            if sha not in task["commits"]:
+                task["commits"].append(sha)
         for name in record["files"]:
             if name not in task["files"]:
                 task["files"].append(name)
@@ -167,6 +176,8 @@ def graph(repo, limit=200):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    stream_slots = _stream_slots
+
     def __init__(self, *args, repo=None, **kwargs):
         self.repo = Path(repo)
         super().__init__(*args, directory=str(FRONTEND), **kwargs)
@@ -182,15 +193,23 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; frame-ancestors 'self'")
         super().end_headers()
 
     def do_GET(self):
-        url = urlsplit(self.path)
         try:
+            url = urlsplit(self.path)
+            if handle_control_api(self, "GET"):
+                return
             host = urlsplit("http://" + self.headers.get("Host", "")).hostname
             if host not in ("127.0.0.1", "localhost"):
                 return self.send_json({"error": "Invalid local Host header"}, 403)
+            if url.path == "/" and getattr(self.server, "read_only", False):
+                self.send_response(302)
+                self.send_header("Location", "/git.html")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             if url.path == "/health":
                 return self.send_json({"status": "ok", "repo": self.repo.name,
                                        "telemetry": source_health(self.repo)})
@@ -233,6 +252,18 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+    def do_POST(self):
+        if not handle_control_api(self, "POST"):
+            self.send_json({"error": "Unknown management endpoint"}, 404)
+
+    def do_PATCH(self):
+        if not handle_control_api(self, "PATCH"):
+            self.send_json({"error": "Unknown management endpoint"}, 404)
+
+    def do_DELETE(self):
+        if not handle_control_api(self, "DELETE"):
+            self.send_json({"error": "Unknown management endpoint"}, 404)
 
     def stream_events(self):
         if not _stream_slots.acquire(blocking=False):
@@ -329,18 +360,54 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--stale-after", type=int, default=120, help="task heartbeat timeout in seconds")
     parser.add_argument("--bridge-db", help="optional read-only path to an OpenCode Bridge 0.3 task database")
+    parser.add_argument("--state-dir", help="orchestration state directory (default: REPO/.agentgraph/control)")
+    parser.add_argument("--token-file", help="optional path to persist the local management token (mode 0600)")
+    parser.add_argument("--read-only", action="store_true", help="disable all orchestration and keep legacy Git inspection")
     args = parser.parse_args()
     if args.host != "127.0.0.1":
-        parser.error("Only 127.0.0.1 is supported; remote access has no authentication")
+        parser.error("Only 127.0.0.1 is supported; remote management is disabled")
     repo = Path(args.repo).resolve()
+    try:
+        reader_for(repo).snapshot()
+    except (GitError, OSError, ValueError) as exc:
+        parser.error(f"Repository is unavailable: {exc}")
     if args.stale_after < 1:
         parser.error("--stale-after must be positive")
     event_reader_for(repo, stale_seconds=args.stale_after)
     if args.bridge_db:
         _bridge_readers[repo] = BridgeReader(repo, args.bridge_db, stale_seconds=args.stale_after)
     server = ThreadingHTTPServer((args.host, args.port), lambda *a: Handler(*a, repo=repo))
+    server.daemon_threads = True
+    server.read_only = args.read_only
+    platform = None
+    if not args.read_only:
+        from orchestration.service import Platform
+        try:
+            platform = Platform(repo, args.state_dir)
+        except (ValueError, OSError) as exc:
+            server.server_close()
+            parser.error(str(exc))
+        server.platform = platform
+        server.control_token = secrets.token_urlsafe(32)
+        if args.token_file:
+            import os
+            # O_NOFOLLOW prevents overwriting a symlink target with a secret.
+            fd = os.open(args.token_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "w") as token_file:
+                os.fchmod(token_file.fileno(), 0o600)
+                token_file.write(server.control_token + "\n")
+    def shutdown_signal(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, shutdown_signal)
     print(f"AgentGraph: http://{args.host}:{server.server_port}", flush=True)
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        if platform:
+            platform.close()
 
 
 if __name__ == "__main__":

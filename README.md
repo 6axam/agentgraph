@@ -1,32 +1,59 @@
 # AgentGraph
 
-[![Checks](https://github.com/6axam/agentgraph/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/6axam/agentgraph/actions/workflows/ci.yml)
+[![Checks](https://github.com/6axam/agentgraph/actions/workflows/ci.yml/badge.svg?branch=codex%2Forchestration-platform&event=pull_request)](https://github.com/6axam/agentgraph/actions/workflows/ci.yml)
 
-This default branch preserves the stable read-only Git viewer. The offline
-orchestration platform is under review on
-[`codex/orchestration-platform`](https://github.com/6axam/agentgraph/tree/codex/orchestration-platform).
-It is not merged into main automatically.
+[Issues](https://github.com/6axam/agentgraph/issues) ·
+[Architecture](docs/architecture.md) · [API](docs/control-api.md) ·
+[MCP](docs/mcp.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
-[Issues](https://github.com/6axam/agentgraph/issues)
+AgentGraph is a local multi-agent orchestration workspace with Agent DAG,
+Task DAG and a live Git DAG. This release executes **offline simulations only**:
+MockAdapter generates deterministic results, synthetic tokens, cache statistics
+and invented costs. Actual model/API spend is zero. No provider SDK is imported.
+The application uses Python's standard library, Git and browser-native JavaScript.
 
-AgentGraph is a local, read-only view of a Git history and reported agent tasks.
-It uses Python's standard library, Git and browser-native JavaScript. No model
-or network service is required to inspect a repository.
+![AgentGraph engineering workspace — SIMULATION](docs/screenshots/orchestration-workspace.png)
+
+The orchestration upgrade is developed on `codex/orchestration-platform` and
+reviewed through a pull request. The default branch retains the stable Git viewer
+until the owner authorizes that integration.
 
 ## Run
 
-Requires Python 3.10 or newer, Git with `--diff-merges=first-parent` support,
+Requires Linux (POSIX file locks), Python 3.10 or newer, Git with `--diff-merges=first-parent` support,
 and a current Chromium, Firefox or compatible browser.
 
 ```sh
 python backend.py --repo /path/to/repository --port 8765
 ```
 
-Open <http://127.0.0.1:8765/>. The server binds only to `127.0.0.1`; other
-hosts are rejected because there is no remote authentication. It does not
-execute commands submitted by the UI or write to the repository. Local Git
-status is read with optional index writes and fsmonitor disabled.
+Open <http://127.0.0.1:8765/>. Create a session, register agents, add tasks and
+dependencies, then press **Run**. The **Simulation example** button creates a
+labelled, stopped pipeline for exploration. The inspector edits configuration;
+the bottom dock contains logs, errors, a simulation console and resource data.
+Git DAG retains real commit details, diff paging, navigation and live SSE.
+
+State and the durable event journal live in `.agentgraph/control/` (gitignored).
+Use `--state-dir /private/path` to keep them outside the inspected repository.
+Only one orchestrator can own a state directory. A process restart stops active
+sessions and marks running tasks interrupted; retry them explicitly. Finished
+tasks, cumulative simulated spend, configurations and events survive restart.
+
+Management requests require a bearer token and pass Host/Origin/Fetch Metadata
+checks. Browser bootstrap obtains the token in memory; no CORS is enabled.
+For a local coordinator, `--token-file /private/path/token` writes a fresh token
+with mode 0600. Do not expose this development server through a reverse proxy.
+Read [security and architecture](docs/architecture.md) before adding executors.
+
+Mock agents cannot access shell, network or files. Skills and MCP settings are
+declarative configuration; no external process is launched. Resource memory is
+a declaration, not an OS sandbox or a measured RSS value. Git Manager is a
+separate **real local Git** facility: explicit commands create isolated worktrees
+and merge only into its dedicated review branch, never into main and never push.
+See [Git operations](docs/git-manager.md) and [MCP coordinator](docs/mcp.md).
+
+For the original read-only mode, run with `--read-only` and open `/git.html`.
+Local Git inspection keeps optional index writes and fsmonitor disabled.
 
 To include existing OpenCode Bridge 0.3 task records, opt in to the local
 read-only database adapter:
@@ -66,8 +93,9 @@ is unavailable or the schema changes, the Git graph remains usable.
 - SSE transport health, JSONL age and Bridge database availability are separate
   signals. Reported checks remain reported claims rather than local test results.
 
-See [API and telemetry](docs/api.md), [model advisor](docs/model-advisor.md),
-[architecture decision](docs/adr/0001-agentgraph-v2.md), and
+See [versioned management API](docs/control-api.md), [legacy API and telemetry](docs/api.md),
+[architecture](docs/architecture.md), [handoff and SDK integration](HANDOFF.md),
+[historical architecture decision](docs/adr/0001-agentgraph-v2.md), and
 [performance measurements](docs/performance.md).
 
 ## Tests
@@ -75,9 +103,13 @@ See [API and telemetry](docs/api.md), [model advisor](docs/model-advisor.md),
 ```sh
 python -m unittest discover -s tests -v
 node --test tests/*.test.mjs
+npm ci
+npx playwright install chromium
+npm run test:e2e
 git diff --check
 ```
 
-Node 18 or newer is needed for the JavaScript tests, but not to run the app.
+Node 22 or newer is recommended for browser test tooling, but is not required to run the app.
 The test fixtures use temporary Git repositories. Performance scripts in
 `tools/` also use temporary repositories and never invoke external models.
+CI and browser coverage are documented in [testing](docs/testing.md).

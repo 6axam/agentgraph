@@ -6,6 +6,7 @@ are reported as unavailable instead of being interpreted optimistically.
 """
 
 from datetime import datetime, timezone
+from contextlib import closing
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -47,7 +48,7 @@ class BridgeReader:
             try:
                 if not self.database.is_file():
                     raise FileNotFoundError("Bridge database not found")
-                with sqlite3.connect(self.database.as_uri() + "?mode=ro", uri=True, timeout=.5) as db:
+                with closing(sqlite3.connect(self.database.as_uri() + "?mode=ro", uri=True, timeout=.5)) as db:
                     db.execute("PRAGMA query_only=ON")
                     columns = {row[1] for row in db.execute("PRAGMA table_info(tasks)")}
                     required = {"id", "project", "model", "status", "created", "updated", "result", "error", "attempts"}
@@ -70,7 +71,7 @@ class BridgeReader:
                     age = max(0, now - updated)
                     record = {"task_id": task_id, "attempt": str(attempts or 1), "agent_id": None,
                         "model": model, "status": status, "reported_status": reported, "source": "bridge_db",
-                        "demo": False, "files": [], "commits": [], "events_count": 1,
+                        "demo": model == "git-factory/offline-mock:free", "files": [], "commits": [], "events_count": 1,
                         "last_event_age_seconds": round(age, 1),
                         "created_at": datetime.fromtimestamp(created, timezone.utc).isoformat() if isinstance(created, (int, float)) else None,
                         "updated_at": datetime.fromtimestamp(updated, timezone.utc).isoformat()}
@@ -89,6 +90,8 @@ class BridgeReader:
                     if result:
                         try:
                             parsed = json.loads(result)
+                            if isinstance(parsed, dict) and parsed.get("demo") is True:
+                                record["demo"] = True
                             changes = parsed.get("changes", {}) if isinstance(parsed, dict) else {}
                             factory_commit = parsed.get("factory_commit") if isinstance(parsed, dict) else None
                             if isinstance(factory_commit, dict):
@@ -98,6 +101,22 @@ class BridgeReader:
                                         and all(c in "0123456789abcdef" for c in sha)
                                         and isinstance(digest, str) and digest == parsed.get("review_digest")):
                                     record["commits"].append(sha)
+                            checks = parsed.get("tests") if isinstance(parsed, dict) else None
+                            if (isinstance(checks, dict) and checks.get("review_digest") == parsed.get("review_digest")
+                                    and checks.get("suite") == "python_unittest" and isinstance(checks.get("passed"), bool)
+                                    and type(checks.get("tests_run")) is int and 0 <= checks["tests_run"] <= 1000000):
+                                record["tests"] = {"suite": "python_unittest", "passed": checks["passed"], "tests_run": checks["tests_run"]}
+                            merge = parsed.get("factory_merge") if isinstance(parsed, dict) else None
+                            if isinstance(merge, dict) and isinstance(factory_commit, dict):
+                                sha = merge.get("merge_commit")
+                                check = merge.get("tests")
+                                if (merge.get("feature_commit") == factory_commit.get("commit_sha")
+                                        and isinstance(sha, str) and len(sha) in (40, 64)
+                                        and all(c in "0123456789abcdef" for c in sha)
+                                        and isinstance(check, dict) and check.get("suite") == "python_unittest"
+                                        and check.get("passed") is True and type(check.get("tests_run")) is int
+                                        and 0 < check["tests_run"] <= 1000000):
+                                    record["verification"] = f"Merge {sha[:12]}: {check['tests_run']} integration tests passed (reported)"
                             files = changes.get("files", []) if isinstance(changes, dict) else []
                             for item in files if isinstance(files, list) else []:
                                 name = item.get("path") if isinstance(item, dict) else None

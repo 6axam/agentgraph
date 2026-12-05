@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width">
+  <title>AgentGraph · Git DAG</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="git-workspace.css">
+</head>
+<body>
+  <header><div><span class="eyebrow">MULTI-AGENT OBSERVABILITY</span><h1>AgentGraph</h1></div><div class="connection"><span id="health">Git: connecting</span><span id="telemetry-health">Telemetry: unknown</span><button id="live-toggle" aria-pressed="false">Pause live</button></div></header>
+  <main>
+    <section class="graph-panel">
+      <div class="section-head"><div><h2>Repository timeline</h2><div id="repo" class="muted"></div></div>
+        <div class="toolbar"><input id="search" type="search" placeholder="Search commits…" aria-label="Search commits"><select id="branch-filter" aria-label="Filter by ref"><option value="">All refs</option></select><select id="status-filter" aria-label="Filter by task status"><option value="">All statuses</option><option>running</option><option>queued</option><option>completed</option><option>failed</option><option>cancelled</option><option>stale</option><option>unknown</option></select><button id="lineage" aria-pressed="false" title="Highlight selected commit ancestors and descendants">Lineage</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-reset" aria-label="Reset zoom">100%</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit" aria-label="Fit graph to view">Fit</button><button id="more-history" hidden>Older</button><button id="refresh">Refresh</button></div>
+      </div>
+      <div id="canvas-wrap"><div id="dag"><svg id="links" aria-hidden="true"></svg><svg id="isolated-links" aria-hidden="true"></svg><div id="cards"></div><div id="isolated-cards"></div></div><canvas id="overview" aria-hidden="true" hidden></canvas><div id="overview-hint" hidden>Zoom in to inspect commits</div><div id="empty-graph" class="empty-graph" hidden>No commits in this repository yet.</div></div>
+    </section>
+    <aside class="sidebar"><details open><summary>Working files <span id="working-count"></span></summary><div id="working" class="stack"></div></details><details open><summary>Active agents</summary><div id="agents" class="stack"></div></details><details open><summary>Tasks</summary><div id="tasks" class="stack"></div></details><details><summary>Model advisor</summary><p class="muted">Disabled: no verified runtime catalog or measurements connected. No models are dispatched.</p></details></aside>
+  </main>
+  <div id="detail-backdrop"></div><aside id="detail-panel" aria-label="Commit details"><div class="detail-head"><h2>Commit details</h2><button id="close-detail" aria-label="Close">×</button></div><div id="details" class="muted">Select a commit card</div></aside>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
